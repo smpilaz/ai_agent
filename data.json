@@ -1,0 +1,137 @@
+{
+  "musteriler": [
+    {
+      "id": "C1001",
+      "ad_soyad": "Ayşe Yılmaz",
+      "konum": "İstanbul/Beşiktaş",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "Fiber", "paket": "Fiber 100", "down_mbps": 100, "up_mbps": 10, "durum": "Aktif" },
+      "modem": { "model": "ZTE H298A", "uptime_saat": 780 },
+      "baglanti": { "tercih": "WiFi-2.4G", "cihaz_sayisi": 6, "wifi_kalabalik": true },
+      "hiz_testi": { "ortam": "WiFi-2.4G", "download_mbps": 34.7, "upload_mbps": 8.1, "ping_ms": 16 },
+      "ag_durumu": { "bolgesel_kesinti": false }
+    },
+    {
+      "id": "C1002",
+      "ad_soyad": "Mehmet Demir",
+      "konum": "Ankara/Çankaya",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "VDSL", "paket": "VDSL 24", "down_mbps": 24, "up_mbps": 4, "durum": "Aktif" },
+      "modem": { "model": "TP-Link Archer VR300", "uptime_saat": 6 },
+      "baglanti": { "tercih": "Ethernet", "cihaz_sayisi": 3, "wifi_kalabalik": false },
+      "hiz_testi": { "ortam": "Ethernet", "download_mbps": 11.2, "upload_mbps": 2.1, "ping_ms": 28 },
+      "ag_durumu": { "dsl_snr_db": 6.2, "dsl_atenuasyon_db": 28.0, "bolgesel_kesinti": false }
+    },
+    {
+      "id": "C1003",
+      "ad_soyad": "Zeynep Kaya",
+      "konum": "İzmir/Karşıyaka",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "Fiber", "paket": "Fiber 100", "down_mbps": 100, "up_mbps": 10, "durum": "Askıda" },
+      "modem": { "model": "Nokia G-2425G-A", "uptime_saat": 0 },
+      "baglanti": { "tercih": "WiFi-5G", "cihaz_sayisi": 2, "wifi_kalabalik": false },
+      "hiz_testi": { "ortam": "WiFi-5G", "download_mbps": 0.0, "upload_mbps": 0.0, "ping_ms": null },
+      "ag_durumu": { "bolgesel_kesinti": false },
+      "fatura": { "gecikme": true }
+    },
+    {
+      "id": "C1004",
+      "ad_soyad": "Ahmet Şahin",
+      "konum": "Bursa/Nilüfer",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "Fiber", "paket": "Fiber 100", "down_mbps": 100, "up_mbps": 10, "durum": "Aktif" },
+      "modem": { "model": "Keenetic Omni DSL", "uptime_saat": 220 },
+      "baglanti": { "tercih": "Ethernet", "cihaz_sayisi": 4, "wifi_kalabalik": false },
+      "hiz_testi": { "ortam": "Ethernet", "download_mbps": 92.0, "upload_mbps": 9.1, "ping_ms": 85 },
+      "ag_durumu": { "bolgesel_kesinti": false }
+    },
+    {
+      "id": "C1005",
+      "ad_soyad": "Elif Çelik",
+      "konum": "Antalya/Muratpaşa",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "FWA", "paket": "4.5G Ev İnterneti 50", "down_mbps": 50, "up_mbps": 10, "durum": "Aktif" },
+      "modem": { "model": "Huawei B535", "uptime_saat": 140 },
+      "baglanti": { "tercih": "WiFi-5G", "cihaz_sayisi": 5, "wifi_kalabalik": false },
+      "hiz_testi": { "ortam": "WiFi-5G", "download_mbps": 12.4, "upload_mbps": 4.3, "ping_ms": 45 },
+      "ag_durumu": { "cell_yogun": true, "bolgesel_kesinti": false }
+    },
+    {
+      "id": "C1006",
+      "ad_soyad": "Can Acar",
+      "konum": "İstanbul/Kadıköy",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "Fiber", "paket": "Fiber 100", "down_mbps": 100, "up_mbps": 10, "durum": "Aktif" },
+      "modem": { "model": "Zyxel VMG3625-T50B", "uptime_saat": 1200 },
+      "baglanti": { "tercih": "WiFi-2.4G", "cihaz_sayisi": 9, "wifi_kalabalik": true },
+      "hiz_testi": { "ortam": "WiFi-2.4G", "download_mbps": 22.1, "upload_mbps": 7.8, "ping_ms": 18 },
+      "ag_durumu": { "bolgesel_kesinti": false }
+    },
+    {
+      "id": "C1007",
+      "ad_soyad": "Hakan Koç",
+      "konum": "Konya/Meram",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "VDSL", "paket": "VDSL 50", "down_mbps": 50, "up_mbps": 8, "durum": "Aktif" },
+      "modem": { "model": "Asus DSL-AC51", "uptime_saat": 1 },
+      "baglanti": { "tercih": "WiFi-2.4G", "cihaz_sayisi": 4, "wifi_kalabalik": false },
+      "hiz_testi": { "ortam": "WiFi-2.4G", "download_mbps": 8.9, "upload_mbps": 2.0, "ping_ms": 40 },
+      "ag_durumu": { "dsl_snr_db": 7.0, "kopma_24s": 9, "bolgesel_kesinti": false }
+    },
+    {
+      "id": "C1008",
+      "ad_soyad": "Melis Öz",
+      "konum": "Eskişehir/Tepebaşı",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "Fiber", "paket": "Fiber 200", "down_mbps": 200, "up_mbps": 20, "durum": "Aktif" },
+      "modem": { "model": "Keenetic Extra", "uptime_saat": 300 },
+      "baglanti": { "tercih": "Ethernet", "cihaz_sayisi": 2, "wifi_kalabalik": false },
+      "hiz_testi": { "ortam": "Ethernet", "download_mbps": 185.0, "upload_mbps": 3.1, "ping_ms": 10 },
+      "ag_durumu": { "upload_profile_mismatch": true, "bolgesel_kesinti": false }
+    },
+    {
+      "id": "C1009",
+      "ad_soyad": "Emre Yıldız",
+      "konum": "Samsun/Atakum",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "Fiber", "paket": "Fiber 50", "down_mbps": 50, "up_mbps": 5, "durum": "Aktif" },
+      "modem": { "model": "Airties 5760", "uptime_saat": 420 },
+      "baglanti": { "tercih": "WiFi-5G", "cihaz_sayisi": 3, "wifi_kalabalik": false, "rssi_dbm": -78 },
+      "hiz_testi": { "ortam": "WiFi-5G", "download_mbps": 7.3, "upload_mbps": 2.1, "ping_ms": 25 },
+      "ag_durumu": { "bolgesel_kesinti": false }
+    },
+    {
+      "id": "C1010",
+      "ad_soyad": "Seda Er",
+      "konum": "Adana/Çukurova",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "Fiber", "paket": "Fiber 100", "down_mbps": 100, "up_mbps": 10, "durum": "Aktif" },
+      "modem": { "model": "ZTE H3600", "uptime_saat": 720 },
+      "baglanti": { "tercih": "Ethernet", "cihaz_sayisi": 2, "wifi_kalabalik": false },
+      "hiz_testi": { "ortam": "Ethernet", "download_mbps": 94.2, "upload_mbps": 9.3, "ping_ms": 11 },
+      "ag_durumu": { "bolgesel_kesinti": false }
+    },
+    {
+      "id": "C1011",
+      "ad_soyad": "Murat Aslan",
+      "konum": "Trabzon/Ortahisar",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "Fiber", "paket": "Fiber 100", "down_mbps": 100, "up_mbps": 10, "durum": "Aktif" },
+      "modem": { "model": "Zyxel AX7501", "uptime_saat": 50 },
+      "baglanti": { "tercih": "WiFi-5G", "cihaz_sayisi": 4, "wifi_kalabalik": false },
+      "hiz_testi": { "ortam": "WiFi-5G", "download_mbps": 0.0, "upload_mbps": 0.0, "ping_ms": null },
+      "ag_durumu": { "bolgesel_kesinti": true }
+    },
+    {
+      "id": "C1012",
+      "ad_soyad": "Fatma Uçar",
+      "konum": "Gaziantep/Şahinbey",
+      "iletisim": { "gsm": "+90 5xx xxx xx xx" },
+      "hizmet": { "tur": "Fiber", "paket": "Fiber 100", "down_mbps": 100, "up_mbps": 10, "durum": "Aktif" },
+      "modem": { "model": "Airties 5650", "uptime_saat": 860 },
+      "baglanti": { "tercih": "WiFi-2.4G", "cihaz_sayisi": 5, "wifi_kalabalik": true },
+      "hiz_testi": { "ortam": "WiFi-2.4G", "download_mbps": 28.5, "upload_mbps": 7.9, "ping_ms": 20 },
+      "ag_durumu": { "bolgesel_kesinti": false }
+    }
+  ]
+}
