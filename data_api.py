@@ -6,7 +6,7 @@ from flask import Flask, jsonify, request, abort
 DATA_PATH = os.getenv("DATA_PATH", "data.json")
 
 app = Flask(__name__)
-#CORS(app)  # frontend veya agent başka origin'den çekecekse işine yarar
+#CORS(app)
 
 def load_data():
     if not os.path.exists(DATA_PATH):
