@@ -1,4 +1,6 @@
 import sys
+import threading
+from uuid import uuid4
 import requests
 from google import genai
 from google.genai import types
@@ -51,17 +53,54 @@ def wifi_set_band(id: str, band: str) -> dict:
         return {"ok": False, "action": "wifi_set_band", "customer_id": id, "band": band, "error": str(e)}
 
 
-client = genai.Client(api_key=API_KEY
-    )
-chat = client.chats.create(model=MODEL)
+client = genai.Client(api_key=API_KEY)
+SESSIONS: dict[str, dict] = {}
+SESSIONS_LOCK = threading.RLock()
 
-def run_agent(user_text: str) -> str:
+def create_session(model: str = MODEL) -> str:
+    """Yeni bir chat oturumu oluştur ve id’sini dön."""
+    with SESSIONS_LOCK:
+        sid = str(uuid4())
+        chat = client.chats.create(model=model)
+        SESSIONS[sid] = {
+            "chat": chat,
+            "model": model,
+            "messages": 0,
+        }
+        return sid
+
+def get_session(sid: str | None) -> dict:
+    """session_id verilmişse onu döndür, yoksa 'default'ı oluştur/kullan."""
+    with SESSIONS_LOCK:
+        if not sid:
+            sid = "default"
+            if sid not in SESSIONS:
+                chat = client.chats.create(model=MODEL)
+                SESSIONS[sid] = {
+                    "chat": chat,
+                    "model": MODEL,
+                    "messages": 0,
+                }
+        elif sid not in SESSIONS:
+            abort(404, description=f"Unknown session_id: {sid}")
+        return {"session_id": sid, **SESSIONS[sid]}
+
+def delete_session(sid: str):
+    with SESSIONS_LOCK:
+        if sid in SESSIONS:
+            del SESSIONS[sid]
+        else:
+            abort(404, description=f"Unknown session_id: {sid}")
+
+def run_agent(user_text: str, session_id: str | None) -> str:
+    sess = get_session(session_id)
+    chat = sess["chat"]
+
     system = (
         "Sen bir telekom destek ajanısın. Kullanıcı metninde C ile başlayan bir müşteri ID varsa "
         "get_customer_data(id) fonksiyonunu çağır. Dönen müşteri JSON'u ve şikayete göre "
         "muhtemel sebebi Türkçe açıkla. Çözüm önerilerinde eğer wifi'ı resetlemek veya bandı değiştirmek varsa müşteriden onay iste"
-        "eğer onay verirse wifi_reset(id) fonksiyonunu çağır."
-        "Tool fonksiyonlarından biri çağırılırsa hangi işlemin yaptığını answer alanında belirt"
+        "eğer onay verirse ilgili fonksiyonu çağır ve fonksiyon çağırıldıktan sonra mutlaka hangi işlemin yapıldığını answer alanında belirt."
     )
 
     config = types.GenerateContentConfig(
@@ -70,7 +109,15 @@ def run_agent(user_text: str) -> str:
         temperature=0,
     )
 
-    resp = chat.send_message(message=user_text, config=config)
+    try:
+        resp = chat.send_message(message=user_text, config=config)
+    except ClientError as e:
+        return f"GenAI API hatası: {e}"
+    except Exception as e:
+        return f"Beklenmeyen hata: {e}"
+
+    with SESSIONS_LOCK:
+        SESSIONS[sess["session_id"]]["messages"] += 1
 
     return (resp.text or "").strip()
 
@@ -80,17 +127,44 @@ app = Flask(__name__)
 def health():
     return jsonify({"status": "ok"}), 200
 
+@app.post("/session/new")
+def api_new_session():
+    payload = request.get_json(silent=True) or {}
+    model = (payload.get("model") or MODEL).strip()
+    sid = create_session(model=model)
+    return jsonify({"session_id": sid, "model": model}), 201
+
+@app.get("/session/list")
+def api_list_sessions():
+    with SESSIONS_LOCK:
+        items = [
+            {
+                "session_id": sid,
+                "model": meta["model"],
+                "messages": meta["messages"],
+            }
+            for sid, meta in SESSIONS.items()
+        ]
+    return jsonify({"sessions": items}), 200
+
+@app.delete("/session/<sid>")
+def api_delete_session(sid):
+    delete_session(sid)
+    return jsonify({"deleted": sid}), 200
+
 @app.post("/request")
 def handle_request():
     """
     Body:
-      - {"id": "C1001", "question": "Akşamları Wi-Fi yavaş"}
+      - {"id": "C1001", "question": "Akşamları Wi-Fi yavaş", "session_id": "default"}
     Response:
       - {"answer": "..."}  (sadece answer alanı)
     """
     payload = request.get_json(silent=True) or {}
     cid = (payload.get("id") or "").strip()
     question = (payload.get("question") or "").strip()
+    session_id = (payload.get("session_id") or "").strip() or None
+
     text = ""
     if cid and question:
         text = f"{cid}: {question}"
@@ -98,8 +172,8 @@ def handle_request():
     if not text:
         abort(400, description="Empty request")
 
-    answer = run_agent(text)
+    answer = run_agent(text, session_id=session_id)
     return jsonify({"answer": answer}), 200
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=9000, debug=True)
+    app.run(host="0.0.0.0", port=9000, debug=False)

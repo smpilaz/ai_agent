@@ -53,8 +53,6 @@ def wifi_set_band(customer_id):
 
     payload = request.get_json(silent=True) or {}
     band = (payload.get("band") or "").strip()
-    if band not in ("5G", "2.4G"):
-        abort(400, description="Invalid band. Use '5G' or '2.4G'.")
 
     tercih = "WiFi-5G" if band == "5G" else "WiFi-2.4G"
 
