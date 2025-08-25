@@ -34,39 +34,39 @@ def get_customer_data(id: str) -> dict:
 def wifi_reset(id: str) -> dict:
     try:
         r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/wifi/reset", timeout=TIMEOUT)
+        r.raise_for_status()
+        print(f"[TOOL] wifi_reset called with id={id}")
+        return {"ok": True, "action": "wifi_reset", "customer_id": id}
     except requests.RequestException as e:
-        return {"error": f"API_REQUEST_ERROR: {e}"}
+        return {"ok": False, "action": "wifi_reset", "customer_id": id, "error": str(e)}
 
-    if r.status_code != 200:
-        try:
-            msg = r.json().get("message", r.text)
-        except Exception:
-            msg = r.text
-        return {"error": f"HTTP_{r.status_code}: {msg}"}
+def wifi_set_band(id: str, band: str) -> dict:
+    try:
+        r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/wifi/band",
+                          json={"band": band}, timeout=TIMEOUT)
+        r.raise_for_status()
+        print(f"[TOOL] wifi_set_band called with id={id} and band={band}")
+        return {"ok": True, "action": "wifi_set_band", "customer_id": id, "band": band}
+    except requests.RequestException as e:
+        return {"ok": False, "action": "wifi_set_band", "customer_id": id, "band": band, "error": str(e)}
 
-    print(f"[TOOL] wifi_reset called with id={id}")
 
-
-client = genai.Client(api_key=API_KEY,
-                      http_options=types.HttpOptions(
-        client_args={
-            "trust_env": False,   # Env proxy’lerini yok say
-            # "timeout": 30.0,    # İstersen bir genel timeout da ekleyebilirsin
-        }
-    ))
+client = genai.Client(api_key=API_KEY
+    )
 chat = client.chats.create(model=MODEL)
 
 def run_agent(user_text: str) -> str:
     system = (
         "Sen bir telekom destek ajanısın. Kullanıcı metninde C ile başlayan bir müşteri ID varsa "
         "get_customer_data(id) fonksiyonunu çağır. Dönen müşteri JSON'u ve şikayete göre "
-        "muhtemel sebebi Türkçe açıkla. Çözüm önerilerinde eğer wifi'ı resetlemek varsa müşteriden wifi'ın resetlenmesi için onay iste"
+        "muhtemel sebebi Türkçe açıkla. Çözüm önerilerinde eğer wifi'ı resetlemek veya bandı değiştirmek varsa müşteriden onay iste"
         "eğer onay verirse wifi_reset(id) fonksiyonunu çağır."
+        "Tool fonksiyonlarından biri çağırılırsa hangi işlemin yaptığını answer alanında belirt"
     )
 
     config = types.GenerateContentConfig(
         system_instruction=system,
-        tools=[get_customer_data, wifi_reset],
+        tools=[get_customer_data, wifi_reset, wifi_set_band],
         temperature=0,
     )
 

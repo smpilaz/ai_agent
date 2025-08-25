@@ -44,6 +44,30 @@ def wifi_reset(customer_id):
     save_data()
     return jsonify({"customer": c}), 200
 
+@app.post("/customers/<customer_id>/wifi/band")
+def wifi_set_band(customer_id):
+    cid = (customer_id or "").strip()
+    c = INDEX.get(cid)
+    if not c:
+        return jsonify({"error": "CUSTOMER_NOT_FOUND", "message": f"{cid} not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    band = (payload.get("band") or "").strip()
+    if band not in ("5G", "2.4G"):
+        abort(400, description="Invalid band. Use '5G' or '2.4G'.")
+
+    tercih = "WiFi-5G" if band == "5G" else "WiFi-2.4G"
+
+    baglanti = c.get("baglanti") or {}
+    baglanti["tercih"] = tercih
+    c["baglanti"] = baglanti
+
+    hiz_testi = c.get("hiz_testi") or {}
+    hiz_testi["ortam"] = tercih
+    c["hiz_testi"] = hiz_testi
+
+    save_data()
+    return jsonify({"customer": c}), 200
 
 
 if __name__ == "__main__":
