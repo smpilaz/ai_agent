@@ -1,10 +1,10 @@
-# agent_fc.py
 import sys
 import requests
 from google import genai
 from google.genai import types
 from google.genai.errors import ClientError
 import time
+from flask import Flask, request, jsonify, abort
 
 API_KEY = "AIzaSyCG4GBSxajSyWSZfA_WgqZbya4FD5pgL8I"
 BASE_URL = "http://localhost:8000"
@@ -30,31 +30,76 @@ def get_customer_data(id: str) -> dict:
         return r.json().get("customer", {})
     except Exception as e:
         return {"error": f"JSON_PARSE_ERROR: {e}"}
+    
+def wifi_reset(id: str) -> dict:
+    try:
+        r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/wifi/reset", timeout=TIMEOUT)
+    except requests.RequestException as e:
+        return {"error": f"API_REQUEST_ERROR: {e}"}
 
-def run(user_text: str) -> str:
-    client = genai.Client(api_key=API_KEY)
+    if r.status_code != 200:
+        try:
+            msg = r.json().get("message", r.text)
+        except Exception:
+            msg = r.text
+        return {"error": f"HTTP_{r.status_code}: {msg}"}
+
+    print(f"[TOOL] wifi_reset called with id={id}")
+
+
+client = genai.Client(api_key=API_KEY,
+                      http_options=types.HttpOptions(
+        client_args={
+            "trust_env": False,   # Env proxy’lerini yok say
+            # "timeout": 30.0,    # İstersen bir genel timeout da ekleyebilirsin
+        }
+    ))
+chat = client.chats.create(model=MODEL)
+
+def run_agent(user_text: str) -> str:
     system = (
         "Sen bir telekom destek ajanısın. Kullanıcı metninde C ile başlayan bir müşteri ID varsa "
         "get_customer_data(id) fonksiyonunu çağır. Dönen müşteri JSON'u ve şikayete göre "
-        "muhtemel sebebi Türkçe açıkla."
+        "muhtemel sebebi Türkçe açıkla. Çözüm önerilerinde eğer wifi'ı resetlemek varsa müşteriden wifi'ın resetlenmesi için onay iste"
+        "eğer onay verirse wifi_reset(id) fonksiyonunu çağır."
     )
 
     config = types.GenerateContentConfig(
         system_instruction=system,
-        tools=[get_customer_data],
+        tools=[get_customer_data, wifi_reset],
         temperature=0,
     )
 
-    resp = client.models.generate_content(
-            model=MODEL,
-            contents=user_text,
-            config=config,
-        )
-    
+    resp = chat.send_message(message=user_text, config=config)
 
     return (resp.text or "").strip()
 
+app = Flask(__name__)
+
+@app.get("/health")
+def health():
+    return jsonify({"status": "ok"}), 200
+
+@app.post("/request")
+def handle_request():
+    """
+    Body:
+      - {"id": "C1001", "question": "Akşamları Wi-Fi yavaş"}
+    Response:
+      - {"answer": "..."}  (sadece answer alanı)
+    """
+    payload = request.get_json(silent=True) or {}
+    cid = (payload.get("id") or "").strip()
+    question = (payload.get("question") or "").strip()
+    text = ""
+    if cid and question:
+        text = f"{cid}: {question}"
+
+    if not text:
+        abort(400, description="Empty request")
+
+    answer = run_agent(text)
+    return jsonify({"answer": answer}), 200
+
 if __name__ == "__main__":
-    # Kullanım: python agent.py "C1001: Akşamları Wi-Fi yavaş"
-    response = run(" ".join(sys.argv[1:]))
-    print(response)
+    app.run(host="0.0.0.0", port=9000, debug=True)

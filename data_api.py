@@ -1,12 +1,10 @@
 import json
 import os
 from flask import Flask, jsonify, request, abort
-#from flask_cors import CORS
 
 DATA_PATH = os.getenv("DATA_PATH", "data.json")
 
 app = Flask(__name__)
-#CORS(app)
 
 def load_data():
     if not os.path.exists(DATA_PATH):
@@ -16,6 +14,9 @@ def load_data():
     customers = blob.get("musteriler", [])
     index = {c.get("id"): c for c in customers if c.get("id")}
     return customers, index
+def save_data():
+    with open(DATA_PATH, "w", encoding="utf-8") as f:
+        json.dump({"musteriler": CUSTOMERS}, f, ensure_ascii=False, indent=2)
 
 CUSTOMERS, INDEX = load_data()
 
@@ -30,6 +31,19 @@ def get_customer(customer_id):
     if not c:
         return jsonify({"error": "CUSTOMER_NOT_FOUND", "message": f"{cid} not found"}), 404
     return jsonify({"customer": c}), 200
+
+@app.post("/customers/<customer_id>/wifi/reset")
+def wifi_reset(customer_id):
+    cid = (customer_id or "").strip()
+    c = INDEX.get(cid)
+    if not c:
+        return jsonify({"error": "CUSTOMER_NOT_FOUND", "message": f"{cid} not found"}), 404
+    modem = c.get("modem") or {}
+    modem["uptime_saat"] = 0
+    c["modem"] = modem
+    save_data()
+    return jsonify({"customer": c}), 200
+
 
 
 if __name__ == "__main__":
