@@ -7,9 +7,13 @@ from google.genai import types
 from google.genai.errors import ClientError
 import time
 from flask import Flask, request, jsonify, abort
+from flask_cors import CORS
+
+app = Flask(__name__)
+CORS(app)
 
 API_KEY = "AIzaSyCG4GBSxajSyWSZfA_WgqZbya4FD5pgL8I"
-BASE_URL = "http://localhost:8000"
+BASE_URL = "http://127.0.0.1:8000"
 TIMEOUT  = 8.0
 MODEL    = "gemini-2.5-flash"
 
@@ -38,9 +42,10 @@ def wifi_reset(id: str) -> dict:
         r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/wifi/reset", timeout=TIMEOUT)
         r.raise_for_status()
         print(f"[TOOL] wifi_reset called with id={id}")
-        return {"ok": True, "action": "wifi_reset", "customer_id": id}
+        out = {"ok": True, "action": "wifi_reset", "customer_id": id}
     except requests.RequestException as e:
-        return {"ok": False, "action": "wifi_reset", "customer_id": id, "error": str(e)}
+        out = {"ok": False, "action": "wifi_reset", "customer_id": id, "error": str(e)}
+    return out
 
 def wifi_set_band(id: str, band: str) -> dict:
     try:
@@ -48,9 +53,10 @@ def wifi_set_band(id: str, band: str) -> dict:
                           json={"band": band}, timeout=TIMEOUT)
         r.raise_for_status()
         print(f"[TOOL] wifi_set_band called with id={id} and band={band}")
-        return {"ok": True, "action": "wifi_set_band", "customer_id": id, "band": band}
+        out = {"ok": True, "action": "wifi_set_band", "customer_id": id, "band": band}
     except requests.RequestException as e:
-        return {"ok": False, "action": "wifi_set_band", "customer_id": id, "band": band, "error": str(e)}
+        out = {"ok": False, "action": "wifi_set_band", "customer_id": id, "band": band, "error": str(e)}
+    return out
 
 
 client = genai.Client(api_key=API_KEY)
@@ -58,7 +64,6 @@ SESSIONS: dict[str, dict] = {}
 SESSIONS_LOCK = threading.RLock()
 
 def create_session(model: str = MODEL) -> str:
-    """Yeni bir chat oturumu oluştur ve id’sini dön."""
     with SESSIONS_LOCK:
         sid = str(uuid4())
         chat = client.chats.create(model=model)
@@ -100,7 +105,6 @@ def run_agent(user_text: str, session_id: str | None) -> str:
         "Sen bir telekom destek ajanısın. Kullanıcı metninde C ile başlayan bir müşteri ID varsa "
         "get_customer_data(id) fonksiyonunu çağır. Dönen müşteri JSON'u ve şikayete göre "
         "muhtemel sebebi Türkçe açıkla. Çözüm önerilerinde eğer wifi'ı resetlemek veya bandı değiştirmek varsa müşteriden onay iste"
-        "eğer onay verirse ilgili fonksiyonu çağır ve fonksiyon çağırıldıktan sonra mutlaka hangi işlemin yapıldığını answer alanında belirt."
     )
 
     config = types.GenerateContentConfig(
@@ -116,12 +120,8 @@ def run_agent(user_text: str, session_id: str | None) -> str:
     except Exception as e:
         return f"Beklenmeyen hata: {e}"
 
-    with SESSIONS_LOCK:
-        SESSIONS[sess["session_id"]]["messages"] += 1
-
     return (resp.text or "").strip()
 
-app = Flask(__name__)
 
 @app.get("/health")
 def health():

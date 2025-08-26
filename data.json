@@ -16,15 +16,15 @@
       },
       "modem": {
         "model": "ZTE H298A",
-        "uptime_saat": 780
+        "uptime_saat": 0
       },
       "baglanti": {
-        "tercih": "WiFi-2.4G",
+        "tercih": "WiFi-5G",
         "cihaz_sayisi": 6,
         "wifi_kalabalik": true
       },
       "hiz_testi": {
-        "ortam": "WiFi-2.4G",
+        "ortam": "WiFi-5G",
         "download_mbps": 34.7,
         "upload_mbps": 8.1,
         "ping_ms": 16
@@ -49,7 +49,7 @@
       },
       "modem": {
         "model": "TP-Link Archer VR300",
-        "uptime_saat": 6
+        "uptime_saat": 0
       },
       "baglanti": {
         "tercih": "Ethernet",
