@@ -58,9 +58,10 @@ export default function ChatbotInterface() {
       const data = await res.json(); // { sessions: [{session_id, model, messages}] }
       const restored: Session[] = (data.sessions || []).map((s: any) => ({
         id: String(s.session_id),
-        name: `Oturum ${String(s.session_id).slice(0, 8)}`,
+        name: s.title,
         messages: [],
         lastActivity: new Date(),
+        customerId: s.customer_id
       }));
       if (restored.length > 0) {
         setSessions(restored);
@@ -89,7 +90,7 @@ export default function ChatbotInterface() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       // model göndermek istersen:
-      body: JSON.stringify({ model: "gemini-2.5-flash" }),
+      body: JSON.stringify({ model: "gemini-2.5-flash", customer_id: normalized}),
     });
 
     if (!res.ok) {
@@ -101,8 +102,8 @@ export default function ChatbotInterface() {
     const backendSessionId = String(data.session_id);
 
     const newSession: Session = {
-      id: backendSessionId,                   // ÖNEMLİ: backend id
-      name: `Müşteri ${normalized}`,
+      id: backendSessionId,
+      name: data.title,
       messages: [],
       lastActivity: new Date(),
       customerId: normalized,
@@ -187,9 +188,9 @@ export default function ChatbotInterface() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: activeSession.customerId,   // Backend "id" bekliyor (C1001 gibi)
-          question: inputValue,           // Backend "question" bekliyor
-          session_id: activeSession.id,   // Backend session id
+          id: activeSession.customerId,
+          question: inputValue,
+          session_id: activeSession.id,
         }),
       });
 
@@ -222,6 +223,7 @@ export default function ChatbotInterface() {
           session.id === activeSessionId
             ? {
                 ...session,
+                name: data.title,
                 messages: [...session.messages, botMessage],
                 lastActivity: new Date(),
               }

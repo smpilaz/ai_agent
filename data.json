@@ -16,15 +16,15 @@
       },
       "modem": {
         "model": "ZTE H298A",
-        "uptime_saat": 0
+        "uptime_saat": 780
       },
       "baglanti": {
-        "tercih": "WiFi-5G",
+        "tercih": "WiFi-2.4G",
         "cihaz_sayisi": 6,
         "wifi_kalabalik": true
       },
       "hiz_testi": {
-        "ortam": "WiFi-5G",
+        "ortam": "WiFi-2.4G",
         "download_mbps": 34.7,
         "upload_mbps": 8.1,
         "ping_ms": 16

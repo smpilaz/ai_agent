@@ -63,7 +63,7 @@ client = genai.Client(api_key=API_KEY)
 SESSIONS: dict[str, dict] = {}
 SESSIONS_LOCK = threading.RLock()
 
-def create_session(model: str = MODEL) -> str:
+def create_session(model: str = MODEL, customer_id: str | None = None ) -> str:
     with SESSIONS_LOCK:
         sid = str(uuid4())
         chat = client.chats.create(model=model)
@@ -71,6 +71,8 @@ def create_session(model: str = MODEL) -> str:
             "chat": chat,
             "model": model,
             "messages": 0,
+            "title": "Yeni Sohbet",
+            "customer_id": customer_id,
         }
         return sid
 
@@ -85,6 +87,7 @@ def get_session(sid: str | None) -> dict:
                     "chat": chat,
                     "model": MODEL,
                     "messages": 0,
+                    "title": "Yeni Sohbet",
                 }
         elif sid not in SESSIONS:
             abort(404, description=f"Unknown session_id: {sid}")
@@ -131,8 +134,10 @@ def health():
 def api_new_session():
     payload = request.get_json(silent=True) or {}
     model = (payload.get("model") or MODEL).strip()
-    sid = create_session(model=model)
-    return jsonify({"session_id": sid, "model": model}), 201
+    customer_id = (payload.get("customer_id") or "").strip() or None
+    
+    sid = create_session(model=model, customer_id=customer_id)
+    return jsonify({"session_id": sid, "model": model, "customer_id": customer_id, "title": SESSIONS[sid]["title"]}), 201
 
 @app.get("/session/list")
 def api_list_sessions():
@@ -142,6 +147,8 @@ def api_list_sessions():
                 "session_id": sid,
                 "model": meta["model"],
                 "messages": meta["messages"],
+                "title": meta.get("title") or "Yeni Sohbet",
+                "customer_id": meta.get("customer_id"),
             }
             for sid, meta in SESSIONS.items()
         ]
@@ -165,6 +172,24 @@ def handle_request():
     question = (payload.get("question") or "").strip()
     session_id = (payload.get("session_id") or "").strip() or None
 
+    sess = get_session(session_id)
+    sid  = sess["session_id"]
+
+    with SESSIONS_LOCK:
+        meta = SESSIONS[sid]
+        is_first = (meta["messages"] == 0)
+        if is_first:
+            try:
+                g = client.models.generate_content(
+                    model=meta["model"],
+                    contents=f"Şu müşteri şikayetini 2-4 kelimelik kısa, doğal bir başlığa özetle (noktalama kullanma): {question}"
+                )
+                meta["title"] = (g.text or "").strip() or "Yeni Sohbet"
+            except Exception:
+                meta["title"] = "Yeni Sohbet"
+            meta["customer_id"] = cid
+
+
     text = ""
     if cid and question:
         text = f"{cid}: {question}"
@@ -173,7 +198,12 @@ def handle_request():
         abort(400, description="Empty request")
 
     answer = run_agent(text, session_id=session_id)
-    return jsonify({"answer": answer}), 200
+
+    with SESSIONS_LOCK:
+        SESSIONS[sid]["messages"] += 1
+        current_title = SESSIONS[sid].get("title") or "Yeni Sohbet"
+
+    return jsonify({"answer": answer, "title": current_title}), 200
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=9000, debug=False)
