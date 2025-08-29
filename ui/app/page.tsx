@@ -36,13 +36,21 @@ export default function ChatbotInterface() {
 
   const activeSession = sessions.find((s) => s.id === activeSessionId)
 
+  const uuid = () =>
+  (typeof crypto !== "undefined" && "randomUUID" in crypto)
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
+    requestAnimationFrame(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
+    })
   }
 
+  const msgCount = activeSession?.messages.length ?? 0
   useEffect(() => {
     scrollToBottom()
-  }, [activeSession?.messages])
+  }, [activeSessionId, msgCount])
 
   useEffect(() => {
     if (sessions.length > 0) {
@@ -55,13 +63,13 @@ export default function ChatbotInterface() {
     try {
       const res = await fetch(`${API_BASE}/session/list`);
       if (!res.ok) return;
-      const data = await res.json(); // { sessions: [{session_id, model, messages}] }
-      const restored: Session[] = (data.sessions || []).map((s: any) => ({
-        id: String(s.session_id),
-        name: s.title,
+      const data = await res.json();
+      const restored: Session[] = (data.sessions || []).map((s: any, i: number) => ({
+        id: s?.session_id ? String(s.session_id) : uuid(),
+        name: s?.title || "Yeni Sohbet",
         messages: [],
         lastActivity: new Date(),
-        customerId: s.customer_id
+        customerId: s?.customer_id || undefined,
       }));
       if (restored.length > 0) {
         setSessions(restored);
@@ -71,6 +79,39 @@ export default function ChatbotInterface() {
     } catch {}
   })();
 }, []);
+  useEffect(() => {
+    if (!activeSessionId) return;
+
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/session/${activeSessionId}/history`, { signal: controller.signal });
+        if (!res.ok) return;
+        const data = await res.json();
+        const msgs: Message[] = (data.history || []).map((h: any) => ({
+          id: String(h.id),
+          content: String(h.content || ""),
+          isUser: h.role === "user",
+          timestamp: new Date((h.timestamp || Date.now()/1000) * 1000),
+        }));
+
+        setSessions(prev =>
+          prev.map(s => s.id === activeSessionId ? { ...s, messages: msgs } : s)
+        );
+      } catch (e) {
+      }
+    })();
+
+    return () => controller.abort();
+  }, [activeSessionId]);
+
+  useEffect(() => {
+  const badSessions = sessions.filter(s => !s.id);
+  const badMsgs = activeSession?.messages.filter(m => !m.id) || [];
+  if (badSessions.length || badMsgs.length) {
+    console.warn("Missing keys -> sessions:", badSessions, "messages:", badMsgs);
+  }
+}, [sessions, activeSessionId, activeSession?.messages]);
 
 
   const createNewSession = () => {
@@ -155,8 +196,12 @@ export default function ChatbotInterface() {
   const sendMessage = async () => {
     if (!inputValue.trim() || !activeSession) return
 
+    const safeId = (typeof crypto !== "undefined" && "randomUUID" in crypto)
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random()}`;
+
     const userMessage: Message = {
-      id: Date.now().toString(),
+      id: safeId,
       content: inputValue,
       isUser: true,
       timestamp: new Date(),
@@ -211,8 +256,12 @@ export default function ChatbotInterface() {
       const data = await response.json()
       console.log("[v0] Backend response:", data)
 
+      const botId = (typeof crypto !== "undefined" && "randomUUID" in crypto)
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random()}`;
+
       const botMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: botId,
         content: data.answer || "Üzgünüm, bir hata oluştu.",
         isUser: false,
         timestamp: new Date(),
@@ -285,9 +334,9 @@ export default function ChatbotInterface() {
   }
 
   return (
-    <div className="flex h-screen bg-[#1e1f22]">
+    <div className="flex h-screen bg-[#1e1f22] overflow-hidden">
       {/* Sol Sidebar - Sessions */}
-      <div className="w-80 bg-[#2b2d31] flex flex-col">
+      <div className="w-80 bg-[#2b2d31] flex flex-col min-h-0">
         {/* Header */}
         <div className="p-4">
           <Button onClick={createNewSession} className="w-full bg-[#5865f2] text-white hover:bg-[#4752c4] rounded-md">
@@ -332,14 +381,14 @@ export default function ChatbotInterface() {
         )}
 
         {/* Sessions List */}
-        <ScrollArea className="flex-1 px-2">
+        <ScrollArea className="flex-1 px-2 min-h-0">
           <div className="space-y-1">
             {sessions.length > 0 && (
               <div className="px-3 py-2 text-xs font-semibold text-[#b5bac1] uppercase tracking-wide">Sohbetler</div>
             )}
-            {sessions.map((session) => (
+            {sessions.map((session,i) => (
               <div
-                key={session.id}
+                key={session.id ?? `session-${i}`}
                 className={`group flex items-center justify-between px-3 py-2 rounded-md cursor-pointer transition-colors ${
                   activeSessionId === session.id
                     ? "bg-[#404249] text-white"
@@ -374,7 +423,7 @@ export default function ChatbotInterface() {
       </div>
 
       {/* Ana Chat Alanı */}
-      <div className="flex-1 flex flex-col bg-[#313338]">
+      <div className="flex-1 flex flex-col bg-[#313338] min-h-0">
         {!activeSession ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
@@ -386,7 +435,7 @@ export default function ChatbotInterface() {
         ) : (
           <>
             {/* Chat Header */}
-            <div className="px-6 py-3 border-b border-[#1e1f22] bg-[#313338]">
+            <div className="px-6 py-3 border-b border-[#1e1f22] bg-[#313338] shrink-0">
               <div className="flex items-center">
                 <MessageSquare className="w-5 h-5 mr-3 text-[#b5bac1]" />
                 <div>
@@ -399,10 +448,10 @@ export default function ChatbotInterface() {
             </div>
 
             {/* Messages */}
-            <ScrollArea className="flex-1 p-4">
+            <ScrollArea className="flex-1 p-4 min-h-0">
               <div className="space-y-4">
-                {activeSession?.messages.map((message) => (
-                  <div key={message.id} className={`flex ${message.isUser ? "justify-end" : "justify-start"}`}>
+                {activeSession?.messages.map((message,i) => (
+                  <div key={message.id ?? `msg-${i}`}  className={`flex ${message.isUser ? "justify-end" : "justify-start"}`}>
                     <div
                       className={`max-w-[70%] px-4 py-3 rounded-2xl ${
                         message.isUser
@@ -435,7 +484,7 @@ export default function ChatbotInterface() {
             </ScrollArea>
 
             {/* Input Area */}
-            <div className="p-4 bg-[#313338]">
+            <div className="p-4 bg-[#313338] shrink-0">
               <div className="bg-[#383a40] rounded-lg flex items-center px-4 py-3">
                 <Button
                   variant="ghost"

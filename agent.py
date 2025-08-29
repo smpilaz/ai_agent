@@ -73,6 +73,7 @@ def create_session(model: str = MODEL, customer_id: str | None = None ) -> str:
             "messages": 0,
             "title": "Yeni Sohbet",
             "customer_id": customer_id,
+            "history": []
         }
         return sid
 
@@ -88,6 +89,7 @@ def get_session(sid: str | None) -> dict:
                     "model": MODEL,
                     "messages": 0,
                     "title": "Yeni Sohbet",
+                    "history": []
                 }
         elif sid not in SESSIONS:
             abort(404, description=f"Unknown session_id: {sid}")
@@ -189,6 +191,10 @@ def handle_request():
                 meta["title"] = "Yeni Sohbet"
             meta["customer_id"] = cid
 
+        meta["history"].append({
+          "content": question,
+          "role": "user"
+      })
 
     text = ""
     if cid and question:
@@ -202,8 +208,29 @@ def handle_request():
     with SESSIONS_LOCK:
         SESSIONS[sid]["messages"] += 1
         current_title = SESSIONS[sid].get("title") or "Yeni Sohbet"
+        SESSIONS[sid]["history"].append({
+            "content": answer,
+            "role": "assistant"
+        })
 
     return jsonify({"answer": answer, "title": current_title}), 200
+
+@app.get("/session/<sid>/history")
+def api_get_history(sid):
+    with SESSIONS_LOCK:
+        if sid not in SESSIONS:
+            abort(404, description=f"Unknown session_id: {sid}")
+        hist = SESSIONS[sid].get("history", [])
+    return jsonify({"history": hist}), 200
+
+
+@app.get("/customer/<cid>")
+def api_get_customer(cid):
+    data = get_customer_data(cid)
+    # get_customer_data hata halinde {"error": "..."} döndürüyordu
+    status = 200 if isinstance(data, dict) and "error" not in data else 502
+    return jsonify({"customer": data}), status
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=9000, debug=False)
