@@ -196,12 +196,8 @@ export default function ChatbotInterface() {
   const sendMessage = async () => {
     if (!inputValue.trim() || !activeSession) return
 
-    const safeId = (typeof crypto !== "undefined" && "randomUUID" in crypto)
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random()}`;
-
     const userMessage: Message = {
-      id: safeId,
+      id: uuid(), // Use the existing uuid helper function
       content: inputValue,
       isUser: true,
       timestamp: new Date(),
@@ -256,12 +252,8 @@ export default function ChatbotInterface() {
       const data = await response.json()
       console.log("[v0] Backend response:", data)
 
-      const botId = (typeof crypto !== "undefined" && "randomUUID" in crypto)
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random()}`;
-
       const botMessage: Message = {
-        id: botId,
+        id: uuid(), // Use the existing uuid helper function
         content: data.answer || "Üzgünüm, bir hata oluştu.",
         isUser: false,
         timestamp: new Date(),
@@ -295,7 +287,7 @@ export default function ChatbotInterface() {
       }
 
       const errorMsg: Message = {
-        id: (Date.now() + 1).toString(),
+        id: uuid(), // Use the existing uuid helper function instead of Date.now()
         content: errorMessage,
         isUser: false,
         timestamp: new Date(),
@@ -386,9 +378,9 @@ export default function ChatbotInterface() {
             {sessions.length > 0 && (
               <div className="px-3 py-2 text-xs font-semibold text-[#b5bac1] uppercase tracking-wide">Sohbetler</div>
             )}
-            {sessions.map((session,i) => (
+            {sessions.map((session) => (
               <div
-                key={session.id ?? `session-${i}`}
+                key={session.id}
                 className={`group flex items-center justify-between px-3 py-2 rounded-md cursor-pointer transition-colors ${
                   activeSessionId === session.id
                     ? "bg-[#404249] text-white"
@@ -450,8 +442,11 @@ export default function ChatbotInterface() {
             {/* Messages */}
             <ScrollArea className="flex-1 p-4 min-h-0">
               <div className="space-y-4">
-                {activeSession?.messages.map((message,i) => (
-                  <div key={message.id ?? `msg-${i}`}  className={`flex ${message.isUser ? "justify-end" : "justify-start"}`}>
+                {activeSession?.messages.map((message) => (
+                  <div 
+                    key={message.id}
+                    className={`flex ${message.isUser ? "justify-end" : "justify-start"}`}
+                  >
                     <div
                       className={`max-w-[70%] px-4 py-3 rounded-2xl ${
                         message.isUser
