@@ -67,6 +67,32 @@ def wifi_set_band(customer_id):
     save_data()
     return jsonify({"customer": c}), 200
 
+@app.post("/customers/<customer_id>/invoice")
+def pay_invoice(customer_id):
+    cid = (customer_id or "").strip()
+    c = INDEX.get(cid)
+    if not c:
+        return jsonify({"error": "CUSTOMER_NOT_FOUND", "message": f"{cid} not found"}), 404
+    fatura = c.get("fatura") or {}
+    fatura["gecikme"] = False
+    c["fatura"] = fatura
+    save_data()
+    return jsonify({"customer": c}), 200
+
+@app.post("/customers/<customer_id>/service/resume")
+def resume_service(customer_id):
+    cid = (customer_id or "").strip()
+    c = INDEX.get(cid)
+    if not c:
+        return jsonify({"error": "CUSTOMER_NOT_FOUND", "message": f"{cid} not found"}), 404
+    hizmet = c.get("hizmet") or {}
+    hizmet["durum"] = "Aktif"
+    c["hizmet"] = hizmet
+    save_data()
+    return jsonify({"customer": c}), 200
+
+
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000, debug=True)

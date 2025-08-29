@@ -58,6 +58,26 @@ def wifi_set_band(id: str, band: str) -> dict:
         out = {"ok": False, "action": "wifi_set_band", "customer_id": id, "band": band, "error": str(e)}
     return out
 
+def resume_service(id: str) -> dict:
+    try:
+        r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/service/resume", timeout=TIMEOUT)
+        r.raise_for_status()
+        print(f"[TOOL] resume_service called with id={id}")
+        out = {"ok": True, "action": "resume_service", "customer_id": id}
+    except requests.RequestException as e:
+        out = {"ok": False, "action": "resume_service", "customer_id": id, "error": str(e)}
+    return out
+
+def pay_invoice(id: str) -> dict:
+    try:
+        r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/invoice", timeout=TIMEOUT)
+        r.raise_for_status()
+        print(f"[TOOL] pay_invoice called with id={id}")
+        out = {"ok": True, "action": "pay_invoice", "customer_id": id}
+    except requests.RequestException as e:
+        out = {"ok": False, "action": "pay_invoice", "customer_id": id, "error": str(e)}
+    return out
+
 
 client = genai.Client(api_key=API_KEY)
 SESSIONS: dict[str, dict] = {}
@@ -114,7 +134,7 @@ def run_agent(user_text: str, session_id: str | None) -> str:
 
     config = types.GenerateContentConfig(
         system_instruction=system,
-        tools=[get_customer_data, wifi_reset, wifi_set_band],
+        tools=[get_customer_data, wifi_reset, wifi_set_band, pay_invoice, resume_service],
         temperature=0,
     )
 
