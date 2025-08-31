@@ -17,6 +17,21 @@ BASE_URL = "http://127.0.0.1:8000"
 TIMEOUT  = 8.0
 MODEL    = "gemini-2.5-flash"
 
+TOOL_HISTORY = []
+TOOL_HISTORY_LOCK = threading.RLock()
+
+def log_tool_call(tool_name, params, result):
+    with TOOL_HISTORY_LOCK:
+        TOOL_HISTORY.append({
+            "tool": tool_name,
+            "params": params,
+            "result": result,
+            "timestamp": time.time(),
+            "id": str(uuid4())
+        })
+        if len(TOOL_HISTORY) > 1000:
+            TOOL_HISTORY.pop(0)
+
 
 def get_customer_data(id: str) -> dict:
     try:
@@ -41,10 +56,11 @@ def wifi_reset(id: str) -> dict:
     try:
         r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/wifi/reset", timeout=TIMEOUT)
         r.raise_for_status()
-        print(f"[TOOL] wifi_reset called with id={id}")
         out = {"ok": True, "action": "wifi_reset", "customer_id": id}
     except requests.RequestException as e:
         out = {"ok": False, "action": "wifi_reset", "customer_id": id, "error": str(e)}
+    
+    log_tool_call("wifi_reset", {"id": id}, out)
     return out
 
 def wifi_set_band(id: str, band: str) -> dict:
@@ -52,30 +68,33 @@ def wifi_set_band(id: str, band: str) -> dict:
         r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/wifi/band",
                           json={"band": band}, timeout=TIMEOUT)
         r.raise_for_status()
-        print(f"[TOOL] wifi_set_band called with id={id} and band={band}")
         out = {"ok": True, "action": "wifi_set_band", "customer_id": id, "band": band}
     except requests.RequestException as e:
         out = {"ok": False, "action": "wifi_set_band", "customer_id": id, "band": band, "error": str(e)}
+    
+    log_tool_call("wifi_set_band", {"id": id, "band": band}, out)
     return out
 
 def resume_service(id: str) -> dict:
     try:
         r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/service/resume", timeout=TIMEOUT)
         r.raise_for_status()
-        print(f"[TOOL] resume_service called with id={id}")
         out = {"ok": True, "action": "resume_service", "customer_id": id}
     except requests.RequestException as e:
         out = {"ok": False, "action": "resume_service", "customer_id": id, "error": str(e)}
+    
+    log_tool_call("resume_service", {"id": id}, out)
     return out
 
 def pay_invoice(id: str) -> dict:
     try:
         r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/invoice", timeout=TIMEOUT)
         r.raise_for_status()
-        print(f"[TOOL] pay_invoice called with id={id}")
         out = {"ok": True, "action": "pay_invoice", "customer_id": id}
     except requests.RequestException as e:
         out = {"ok": False, "action": "pay_invoice", "customer_id": id, "error": str(e)}
+    
+    log_tool_call("pay_invoice", {"id": id}, out)
     return out
 
 def change_subscription(id: str, package: str) -> dict:
@@ -83,7 +102,6 @@ def change_subscription(id: str, package: str) -> dict:
         r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/subscription/change", 
                          json={"package": package}, timeout=TIMEOUT)
         r.raise_for_status()
-        print(f"[TOOL] change_subscription called with id={id} and package={package}")
         response_data = r.json()
         out = {
             "ok": True, 
@@ -95,6 +113,8 @@ def change_subscription(id: str, package: str) -> dict:
         }
     except requests.RequestException as e:
         out = {"ok": False, "action": "change_subscription", "customer_id": id, "package": package, "error": str(e)}
+    
+    log_tool_call("change_subscription", {"id": id, "package": package}, out)
     return out
 
 
@@ -274,6 +294,19 @@ def api_get_customer(cid):
     # get_customer_data hata halinde {"error": "..."} döndürüyordu
     status = 200 if isinstance(data, dict) and "error" not in data else 502
     return jsonify({"customer": data}), status
+
+@app.get("/tool-history")
+def api_get_tool_history():
+    """Tool çağrılarının geçmişini döndürür"""
+    with TOOL_HISTORY_LOCK:
+        sorted_history = sorted(TOOL_HISTORY, key=lambda x: x["timestamp"], reverse=True)
+        formatted_history = []
+        for item in sorted_history:
+            formatted_item = item.copy()
+            formatted_item["time"] = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(item["timestamp"]))
+            formatted_history.append(formatted_item)
+    
+    return jsonify({"history": formatted_history}), 200
 
 
 if __name__ == "__main__":

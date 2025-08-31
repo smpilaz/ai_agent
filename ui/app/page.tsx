@@ -6,7 +6,7 @@ import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Plus, Send, MessageSquare, Trash2, Smile, User, Info, X } from "lucide-react"
+import { Plus, Send, MessageSquare, Trash2, Smile, User, Info, X, History, Clock, Settings } from "lucide-react"
 
 const API_BASE = "http://localhost:9000" 
 
@@ -68,6 +68,15 @@ interface CustomerData {
   }
 }
 
+interface ToolHistoryItem {
+  id: string
+  tool: string
+  params: any
+  result: any
+  timestamp: number
+  time: string
+}
+
 export default function ChatbotInterface() {
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
@@ -78,6 +87,9 @@ export default function ChatbotInterface() {
   const [showCustomerInfo, setShowCustomerInfo] = useState(false)
   const [customerData, setCustomerData] = useState<CustomerData | null>(null)
   const [loadingCustomerData, setLoadingCustomerData] = useState(false)
+  const [showToolHistory, setShowToolHistory] = useState(false)
+  const [toolHistory, setToolHistory] = useState<ToolHistoryItem[]>([])
+  const [loadingToolHistory, setLoadingToolHistory] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const activeSession = sessions.find((s) => s.id === activeSessionId)
@@ -179,6 +191,23 @@ export default function ChatbotInterface() {
       console.error("Failed to fetch customer data:", error)
     } finally {
       setLoadingCustomerData(false)
+    }
+  }
+
+  const fetchToolHistory = async () => {
+    setLoadingToolHistory(true)
+    try {
+      const response = await fetch(`${API_BASE}/tool-history`)
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      const data = await response.json()
+      setToolHistory(data.history || [])
+      setShowToolHistory(true)
+    } catch (error) {
+      console.error("Failed to fetch tool history:", error)
+    } finally {
+      setLoadingToolHistory(false)
     }
   }
 
@@ -398,10 +427,17 @@ export default function ChatbotInterface() {
       {/* Sol Sidebar - Sessions */}
       <div className="w-80 bg-[#2b2d31] flex flex-col min-h-0">
         {/* Header */}
-        <div className="p-4">
-          <Button onClick={createNewSession} className="w-full bg-[#5865f2] text-white hover:bg-[#4752c4] rounded-md">
+        <div className="p-4 flex space-x-2">
+          <Button onClick={createNewSession} className="flex-1 bg-[#5865f2] text-white hover:bg-[#4752c4] rounded-md">
             <Plus className="w-4 h-4 mr-2" />
             Yeni Sohbet
+          </Button>
+          <Button 
+            onClick={fetchToolHistory} 
+            className="bg-[#4f545c] text-white hover:bg-[#393c43] rounded-md"
+            disabled={loadingToolHistory}
+          >
+            <History className="w-4 h-4" />
           </Button>
         </div>
 
@@ -798,6 +834,73 @@ export default function ChatbotInterface() {
                   </div>
                 )}
                 </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tool Geçmişi Modal */}
+      {showToolHistory && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#2b2d31] rounded-lg max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-[#1e1f22] flex-shrink-0">
+              <h2 className="text-xl font-semibold text-white">Tool Geçmişi</h2>
+              <Button
+                onClick={() => setShowToolHistory(false)}
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0 text-[#b5bac1] hover:text-white hover:bg-[#404249]"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {loadingToolHistory ? (
+                <div className="flex justify-center items-center h-40">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#5865f2]"></div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {toolHistory.length === 0 ? (
+                    <div className="text-center py-8">
+                      <Settings className="w-12 h-12 mx-auto mb-4 text-[#5865f2]" />
+                      <p className="text-[#87898c]">Henüz kaydedilmiş tool çağrısı yok.</p>
+                    </div>
+                  ) : (
+                    toolHistory.map((item) => (
+                      <div key={item.id} className="bg-[#313338] rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center space-x-2">
+                            <Settings className="w-5 h-5 text-[#5865f2]" />
+                            <h3 className="text-lg font-semibold text-white">{item.tool}</h3>
+                          </div>
+                          <div className="flex items-center text-[#87898c] text-sm">
+                            <Clock className="w-3.5 h-3.5 mr-1" />
+                            {item.time}
+                          </div>
+                        </div>
+                        
+                        <div className="mb-3">
+                          <p className="text-sm text-[#87898c] mb-1">Parametreler:</p>
+                          <pre className="bg-[#2b2d31] p-2 rounded text-xs text-[#dbdee1] overflow-x-auto">
+                            {JSON.stringify(item.params, null, 2)}
+                          </pre>
+                        </div>
+                        
+                        <div>
+                          <p className="text-sm text-[#87898c] mb-1">Sonuç:</p>
+                          <pre className="bg-[#2b2d31] p-2 rounded text-xs text-[#dbdee1] overflow-x-auto">
+                            {JSON.stringify(item.result, null, 2)}
+                          </pre>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
