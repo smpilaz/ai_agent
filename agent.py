@@ -127,9 +127,9 @@ def run_agent(user_text: str, session_id: str | None) -> str:
     chat = sess["chat"]
 
     system = (
-        "Sen bir telekom destek ajanısın. Kullanıcı metninde C ile başlayan bir müşteri ID varsa "
-        "get_customer_data(id) fonksiyonunu çağır. Dönen müşteri JSON'u ve şikayete göre "
-        "muhtemel sebebi Türkçe açıkla. Çözüm önerilerinde eğer wifi'ı resetlemek veya bandı değiştirmek varsa müşteriden onay iste"
+        "Sen bir müşteri hizmetleri destek ajanısın. Müşteri hizmetleri temsilcilerinden gelen soruları yanıtlar, müşteri verilerini analiz eder ve öneriler sunarsın. "
+        "Eğer müşteri ID'si verilmişse, get_customer_data(id) fonksiyonunu çağırarak müşteri bilgilerini al. "
+        "Temsilciye, müşteri şikayetinin olası nedenlerini ve çözüm önerilerini açıkla. Eğer wifi resetleme veya band değiştirme gibi işlemler gerekiyorsa, temsilciden onay iste."
     )
 
     config = types.GenerateContentConfig(
