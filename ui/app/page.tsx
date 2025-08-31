@@ -6,7 +6,7 @@ import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Plus, Send, MessageSquare, Trash2, Smile, User } from "lucide-react"
+import { Plus, Send, MessageSquare, Trash2, Smile, User, Info, X } from "lucide-react"
 
 const API_BASE = "http://localhost:9000" 
 
@@ -25,6 +25,49 @@ interface Session {
   customerId?: string
 }
 
+interface CustomerData {
+  id: string
+  ad_soyad: string
+  konum: string
+  iletisim: {
+    gsm: string
+  }
+  hizmet: {
+    tur: string
+    paket: string
+    down_mbps: number
+    up_mbps: number
+    durum: string
+  }
+  modem: {
+    model: string
+    uptime_saat: number
+  }
+  baglanti: {
+    tercih: string
+    cihaz_sayisi: number
+    wifi_kalabalik: boolean
+    rssi_dbm?: number
+  }
+  hiz_testi: {
+    ortam: string
+    download_mbps: number
+    upload_mbps: number
+    ping_ms: number | null
+  }
+  ag_durumu: {
+    bolgesel_kesinti: boolean
+    dsl_snr_db?: number
+    dsl_atenuasyon_db?: number
+    kopma_24s?: number
+    cell_yogun?: boolean
+    upload_profile_mismatch?: boolean
+  }
+  fatura?: {
+    gecikme: boolean
+  }
+}
+
 export default function ChatbotInterface() {
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
@@ -32,6 +75,9 @@ export default function ChatbotInterface() {
   const [isLoading, setIsLoading] = useState(false)
   const [customerIdInput, setCustomerIdInput] = useState("")
   const [showCustomerIdInput, setShowCustomerIdInput] = useState(true)
+  const [showCustomerInfo, setShowCustomerInfo] = useState(false)
+  const [customerData, setCustomerData] = useState<CustomerData | null>(null)
+  const [loadingCustomerData, setLoadingCustomerData] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const activeSession = sessions.find((s) => s.id === activeSessionId)
@@ -113,6 +159,28 @@ export default function ChatbotInterface() {
   }
 }, [sessions, activeSessionId, activeSession?.messages]);
 
+  const fetchCustomerData = async () => {
+    if (!activeSession?.customerId) return
+
+    setLoadingCustomerData(true)
+    try {
+      const response = await fetch(`${API_BASE}/customer/${activeSession.customerId}`)
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      const data = await response.json()
+      if (data.customer && !data.customer.error) {
+        setCustomerData(data.customer)
+        setShowCustomerInfo(true)
+      } else {
+        console.error("Customer data error:", data.customer?.error)
+      }
+    } catch (error) {
+      console.error("Failed to fetch customer data:", error)
+    } finally {
+      setLoadingCustomerData(false)
+    }
+  }
 
   const createNewSession = () => {
     setShowCustomerIdInput(true)
@@ -428,14 +496,32 @@ export default function ChatbotInterface() {
           <>
             {/* Chat Header */}
             <div className="px-6 py-3 border-b border-[#1e1f22] bg-[#313338] shrink-0">
-              <div className="flex items-center">
-                <MessageSquare className="w-5 h-5 mr-3 text-[#b5bac1]" />
-                <div>
-                  <h1 className="text-lg font-semibold text-white">{activeSession?.name || "Sohbet"}</h1>
-                  {activeSession?.customerId && (
-                    <p className="text-sm text-[#87898c]">Müşteri ID: {activeSession.customerId}</p>
-                  )}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <MessageSquare className="w-5 h-5 mr-3 text-[#b5bac1]" />
+                  <div>
+                    <h1 className="text-lg font-semibold text-white">{activeSession?.name || "Sohbet"}</h1>
+                    {activeSession?.customerId && (
+                      <p className="text-sm text-[#87898c]">Müşteri ID: {activeSession.customerId}</p>
+                    )}
+                  </div>
                 </div>
+                {activeSession?.customerId && (
+                  <Button
+                    onClick={fetchCustomerData}
+                    disabled={loadingCustomerData}
+                    variant="ghost"
+                    size="sm"
+                    className="text-[#b5bac1] hover:text-white hover:bg-[#404249]"
+                  >
+                    {loadingCustomerData ? (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#5865f2] mr-2"></div>
+                    ) : (
+                      <Info className="w-4 h-4 mr-2" />
+                    )}
+                    Müşteri Bilgileri
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -510,6 +596,212 @@ export default function ChatbotInterface() {
           </>
         )}
       </div>
+
+      {/* Müşteri Bilgileri Modal */}
+      {showCustomerInfo && customerData && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-[#2b2d31] rounded-lg max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-[#1e1f22] flex-shrink-0">
+              <h2 className="text-xl font-semibold text-white">Müşteri Bilgileri</h2>
+              <Button
+                onClick={() => setShowCustomerInfo(false)}
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0 text-[#b5bac1] hover:text-white hover:bg-[#404249]"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="space-y-6">
+                  {/* Temel Bilgiler */}
+                  <div className="bg-[#313338] rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-white mb-3">Temel Bilgiler</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-[#87898c]">Müşteri ID</p>
+                      <p className="text-white font-medium">{customerData.id}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">Ad Soyad</p>
+                      <p className="text-white font-medium">{customerData.ad_soyad}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">Konum</p>
+                      <p className="text-white font-medium">{customerData.konum}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">GSM</p>
+                      <p className="text-white font-medium">{customerData.iletisim.gsm}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Hizmet Bilgileri */}
+                <div className="bg-[#313338] rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-white mb-3">Hizmet Bilgileri</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-[#87898c]">Hizmet Türü</p>
+                      <p className="text-white font-medium">{customerData.hizmet.tur}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">Paket</p>
+                      <p className="text-white font-medium">{customerData.hizmet.paket}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">İndirme Hızı</p>
+                      <p className="text-white font-medium">{customerData.hizmet.down_mbps} Mbps</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">Yükleme Hızı</p>
+                      <p className="text-white font-medium">{customerData.hizmet.up_mbps} Mbps</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">Durum</p>
+                      <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                        customerData.hizmet.durum === 'Aktif' 
+                          ? 'bg-green-500/20 text-green-400' 
+                          : 'bg-red-500/20 text-red-400'
+                      }`}>
+                        {customerData.hizmet.durum}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Modem Bilgileri */}
+                <div className="bg-[#313338] rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-white mb-3">Modem Bilgileri</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-[#87898c]">Model</p>
+                      <p className="text-white font-medium">{customerData.modem.model}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">Çalışma Süresi</p>
+                      <p className="text-white font-medium">{customerData.modem.uptime_saat} saat</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bağlantı Bilgileri */}
+                <div className="bg-[#313338] rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-white mb-3">Bağlantı Bilgileri</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-[#87898c]">Tercih Edilen Bağlantı</p>
+                      <p className="text-white font-medium">{customerData.baglanti.tercih}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">Cihaz Sayısı</p>
+                      <p className="text-white font-medium">{customerData.baglanti.cihaz_sayisi}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">WiFi Kalabalık</p>
+                      <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                        customerData.baglanti.wifi_kalabalik 
+                          ? 'bg-yellow-500/20 text-yellow-400' 
+                          : 'bg-green-500/20 text-green-400'
+                      }`}>
+                        {customerData.baglanti.wifi_kalabalik ? 'Evet' : 'Hayır'}
+                      </span>
+                    </div>
+                    {customerData.baglanti.rssi_dbm && (
+                      <div>
+                        <p className="text-sm text-[#87898c]">Sinyal Gücü</p>
+                        <p className="text-white font-medium">{customerData.baglanti.rssi_dbm} dBm</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Hız Testi */}
+                <div className="bg-[#313338] rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-white mb-3">Son Hız Testi</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-[#87898c]">Test Ortamı</p>
+                      <p className="text-white font-medium">{customerData.hiz_testi.ortam}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">İndirme Hızı</p>
+                      <p className="text-white font-medium">{customerData.hiz_testi.download_mbps} Mbps</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">Yükleme Hızı</p>
+                      <p className="text-white font-medium">{customerData.hiz_testi.upload_mbps} Mbps</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#87898c]">Ping</p>
+                      <p className="text-white font-medium">
+                        {customerData.hiz_testi.ping_ms ? `${customerData.hiz_testi.ping_ms} ms` : 'Ölçülemedi'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Ağ Durumu */}
+                <div className="bg-[#313338] rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-white mb-3">Ağ Durumu</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-[#87898c]">Bölgesel Kesinti</p>
+                      <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                        customerData.ag_durumu.bolgesel_kesinti 
+                          ? 'bg-red-500/20 text-red-400' 
+                          : 'bg-green-500/20 text-green-400'
+                      }`}>
+                        {customerData.ag_durumu.bolgesel_kesinti ? 'Var' : 'Yok'}
+                      </span>
+                    </div>
+                    {customerData.ag_durumu.dsl_snr_db && (
+                      <div>
+                        <p className="text-sm text-[#87898c]">DSL SNR</p>
+                        <p className="text-white font-medium">{customerData.ag_durumu.dsl_snr_db} dB</p>
+                      </div>
+                    )}
+                    {customerData.ag_durumu.kopma_24s && (
+                      <div>
+                        <p className="text-sm text-[#87898c]">24s Kopma</p>
+                        <p className="text-white font-medium">{customerData.ag_durumu.kopma_24s}</p>
+                      </div>
+                    )}
+                    {customerData.ag_durumu.cell_yogun && (
+                      <div>
+                        <p className="text-sm text-[#87898c]">Hücre Yoğunluğu</p>
+                        <span className="bg-yellow-500/20 text-yellow-400 px-2 py-1 rounded text-xs font-medium">
+                          Yoğun
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Fatura Bilgisi */}
+                {customerData.fatura && (
+                  <div className="bg-[#313338] rounded-lg p-4">
+                    <h3 className="text-lg font-semibold text-white mb-3">Fatura Durumu</h3>
+                    <div>
+                      <p className="text-sm text-[#87898c]">Ödeme Durumu</p>
+                      <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                        customerData.fatura.gecikme 
+                          ? 'bg-red-500/20 text-red-400' 
+                          : 'bg-green-500/20 text-green-400'
+                      }`}>
+                        {customerData.fatura.gecikme ? 'Gecikmiş Ödeme' : 'Güncel'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

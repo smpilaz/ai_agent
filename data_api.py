@@ -54,14 +54,13 @@ def wifi_set_band(customer_id):
     payload = request.get_json(silent=True) or {}
     band = (payload.get("band") or "").strip()
 
-    tercih = "WiFi-5G" if band == "5G" else "WiFi-2.4G"
 
     baglanti = c.get("baglanti") or {}
-    baglanti["tercih"] = tercih
+    baglanti["tercih"] = band
     c["baglanti"] = baglanti
 
     hiz_testi = c.get("hiz_testi") or {}
-    hiz_testi["ortam"] = tercih
+    hiz_testi["ortam"] = band
     c["hiz_testi"] = hiz_testi
 
     save_data()
