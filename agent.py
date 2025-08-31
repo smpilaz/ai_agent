@@ -78,6 +78,25 @@ def pay_invoice(id: str) -> dict:
         out = {"ok": False, "action": "pay_invoice", "customer_id": id, "error": str(e)}
     return out
 
+def change_subscription(id: str, package: str) -> dict:
+    try:
+        r = requests.post(f"{BASE_URL.rstrip('/')}/customers/{id.strip()}/subscription/change", 
+                         json={"package": package}, timeout=TIMEOUT)
+        r.raise_for_status()
+        print(f"[TOOL] change_subscription called with id={id} and package={package}")
+        response_data = r.json()
+        out = {
+            "ok": True, 
+            "action": "change_subscription", 
+            "customer_id": id, 
+            "package": package,
+            "old_package": response_data.get("old_package", ""),
+            "new_package": response_data.get("new_package", "")
+        }
+    except requests.RequestException as e:
+        out = {"ok": False, "action": "change_subscription", "customer_id": id, "package": package, "error": str(e)}
+    return out
+
 
 client = genai.Client(api_key=API_KEY)
 SESSIONS: dict[str, dict] = {}
@@ -129,12 +148,13 @@ def run_agent(user_text: str, session_id: str | None) -> str:
     system = (
         "Sen bir müşteri hizmetleri destek ajanısın. Müşteri hizmetleri temsilcilerinden gelen soruları yanıtlar, müşteri verilerini analiz eder ve öneriler sunarsın. "
         "Eğer müşteri ID'si verilmişse, get_customer_data(id) fonksiyonunu çağırarak müşteri bilgilerini al. "
-        "Temsilciye, müşteri şikayetinin olası nedenlerini ve çözüm önerilerini açıkla. Eğer wifi resetleme veya band değiştirme gibi işlemler gerekiyorsa, temsilciden onay iste."
+        "Temsilciye, müşteri şikayetinin olası nedenlerini ve çözüm önerilerini açıkla. Eğer wifi resetleme, band değiştirme veya abonelik/paket değişikliği gibi işlemler gerekiyorsa, temsilciden onay iste. "
+        "Abonelik değiştirme için change_subscription(id, package) fonksiyonunu kullanabilirsin. Kullanılabilir paketler: 'Fiber 50', 'Fiber 100', 'Fiber 200', 'VDSL 24', 'VDSL 50'."
     )
 
     config = types.GenerateContentConfig(
         system_instruction=system,
-        tools=[get_customer_data, wifi_reset, wifi_set_band, pay_invoice, resume_service],
+        tools=[get_customer_data, wifi_reset, wifi_set_band, pay_invoice, resume_service, change_subscription],
         temperature=0,
     )
 

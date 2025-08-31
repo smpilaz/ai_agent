@@ -90,7 +90,45 @@ def resume_service(customer_id):
     save_data()
     return jsonify({"customer": c}), 200
 
-
+@app.post("/customers/<customer_id>/subscription/change")
+def change_subscription(customer_id):
+    cid = (customer_id or "").strip()
+    c = INDEX.get(cid)
+    if not c:
+        return jsonify({"error": "CUSTOMER_NOT_FOUND", "message": f"{cid} not found"}), 404
+    
+    payload = request.get_json(silent=True) or {}
+    new_package = (payload.get("package") or "").strip()
+    
+    if not new_package:
+        return jsonify({"error": "INVALID_PACKAGE", "message": "Package name is required"}), 400
+    
+    # Hizmet paketini güncelle
+    hizmet = c.get("hizmet") or {}
+    old_package = hizmet.get("paket", "")
+    hizmet["paket"] = new_package
+    
+    # Hız değerlerini güncelle (örnek hız değerleri)
+    if "Fiber 50" in new_package:
+        hizmet["down_mbps"] = 50
+        hizmet["up_mbps"] = 5
+    elif "Fiber 100" in new_package:
+        hizmet["down_mbps"] = 100
+        hizmet["up_mbps"] = 10
+    elif "Fiber 200" in new_package:
+        hizmet["down_mbps"] = 200
+        hizmet["up_mbps"] = 20
+    elif "VDSL" in new_package:
+        if "24" in new_package:
+            hizmet["down_mbps"] = 24
+            hizmet["up_mbps"] = 4
+        elif "50" in new_package:
+            hizmet["down_mbps"] = 50
+            hizmet["up_mbps"] = 8
+    
+    c["hizmet"] = hizmet
+    save_data()
+    return jsonify({"customer": c, "old_package": old_package, "new_package": new_package}), 200
 
 
 if __name__ == "__main__":
