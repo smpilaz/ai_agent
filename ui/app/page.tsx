@@ -135,7 +135,7 @@ export default function ChatbotInterface() {
         if (!res.ok) return;
         const data = await res.json();
         const msgs: Message[] = (data.history || []).map((h: any) => ({
-          id: String(h.id),
+          id: String(h.id || uuid()),
           content: String(h.content || ""),
           isUser: h.role === "user",
           timestamp: new Date((h.timestamp || Date.now()/1000) * 1000),

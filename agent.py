@@ -212,8 +212,10 @@ def handle_request():
             meta["customer_id"] = cid
 
         meta["history"].append({
+          "id": str(uuid4()),
           "content": question,
-          "role": "user"
+          "role": "user",
+          "timestamp": time.time()
       })
 
     text = ""
@@ -229,8 +231,10 @@ def handle_request():
         SESSIONS[sid]["messages"] += 1
         current_title = SESSIONS[sid].get("title") or "Yeni Sohbet"
         SESSIONS[sid]["history"].append({
+            "id": str(uuid4()),
             "content": answer,
-            "role": "assistant"
+            "role": "assistant",
+            "timestamp": time.time()
         })
 
     return jsonify({"answer": answer, "title": current_title}), 200
