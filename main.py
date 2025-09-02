@@ -65,9 +65,9 @@ def handle_request():
 
     sess = get_session(client, MODEL, session_id)
     sid = sess["session_id"]
-    
-    update_session_title(sid, client, MODEL, question)
+
     add_message_to_history(sid, "user", question)
+    update_session_title(sid, client, MODEL, question)
     
     text = ""
     if cid and question:
@@ -79,7 +79,9 @@ def handle_request():
     answer = run_agent(text, session_id=sid)
     
     add_message_to_history(sid, "assistant", answer)
-    current_title = sess.get("title") or "Yeni Sohbet"
+    
+    updated_sess = get_session(client, MODEL, sid)
+    current_title = updated_sess.get("title") or "Yeni Sohbet"
 
     return jsonify({"answer": answer, "title": current_title}), 200
 

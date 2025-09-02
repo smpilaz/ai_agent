@@ -48,8 +48,7 @@ def delete_session(sid: str):
 def update_session_title(sid: str, client, model: str, question: str):
     with SESSIONS_LOCK:
         meta = SESSIONS[sid]
-        is_first = (meta["messages"] == 0)
-        if is_first:
+        if len(meta["history"]) == 1:
             try:
                 g = client.models.generate_content(
                     model=meta["model"],
@@ -68,8 +67,7 @@ def add_message_to_history(sid: str, role: str, content: str):
                 "role": role,
                 "timestamp": time.time()
             })
-            if role == "assistant":
-                SESSIONS[sid]["messages"] += 1
+            SESSIONS[sid]["messages"] += 1
 
 def get_session_history(sid: str):
     with SESSIONS_LOCK:
