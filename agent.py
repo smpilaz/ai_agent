@@ -17,7 +17,7 @@ from config import API_KEY, MODEL
 client = genai.Client(api_key=API_KEY)
 
 def run_agent(user_text: str, session_id: str | None) -> str:
-    sess = get_session(session_id)
+    sess = get_session(client, MODEL, session_id)
     chat = sess["chat"]
 
     system = (

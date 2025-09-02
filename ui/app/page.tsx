@@ -194,22 +194,23 @@ export default function ChatbotInterface() {
     }
   }
 
-  const fetchToolHistory = async () => {
-    setLoadingToolHistory(true)
+
+  const fetchSessionToolHistory = async (sessionId: string) => {
+    setLoadingToolHistory(true);
     try {
-      const response = await fetch(`${API_BASE}/tool-history`)
+      const response = await fetch(`${API_BASE}/session/${sessionId}/tool-history`);
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
-      const data = await response.json()
-      setToolHistory(data.history || [])
-      setShowToolHistory(true)
+      const data = await response.json();
+      setToolHistory(data.history || []);
+      setShowToolHistory(true);
     } catch (error) {
-      console.error("Failed to fetch tool history:", error)
+      console.error("Failed to fetch session tool history:", error);
     } finally {
-      setLoadingToolHistory(false)
+      setLoadingToolHistory(false);
     }
-  }
+  };
 
   const createNewSession = () => {
     setShowCustomerIdInput(true)
@@ -432,13 +433,6 @@ export default function ChatbotInterface() {
             <Plus className="w-4 h-4 mr-2" />
             Yeni Sohbet
           </Button>
-          <Button 
-            onClick={fetchToolHistory} 
-            className="bg-[#4f545c] text-white hover:bg-[#393c43] rounded-md"
-            disabled={loadingToolHistory}
-          >
-            <History className="w-4 h-4" />
-          </Button>
         </div>
 
         {showCustomerIdInput && (
@@ -542,22 +536,36 @@ export default function ChatbotInterface() {
                     )}
                   </div>
                 </div>
-                {activeSession?.customerId && (
-                  <Button
-                    onClick={fetchCustomerData}
-                    disabled={loadingCustomerData}
-                    variant="ghost"
+                <div className="flex items-center gap-2">
+                  {activeSession?.customerId && (
+                    <Button
+                      onClick={fetchCustomerData}
+                      disabled={loadingCustomerData}
+                      variant="ghost"
+                      size="sm"
+                      className="text-[#b5bac1] hover:text-white hover:bg-[#404249]"
+                    >
+                      {loadingCustomerData ? (
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#5865f2] mr-2"></div>
+                      ) : (
+                        <Info className="w-4 h-4 mr-2" />
+                      )}
+                      Müşteri Bilgileri
+                    </Button>
+                  )}
+                  <Button 
+                    onClick={() => fetchSessionToolHistory(activeSessionId!)} 
+                    className="bg-[#4f545c] text-white hover:bg-[#393c43] rounded-md"
+                    disabled={loadingToolHistory || !activeSessionId}
                     size="sm"
-                    className="text-[#b5bac1] hover:text-white hover:bg-[#404249]"
                   >
-                    {loadingCustomerData ? (
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#5865f2] mr-2"></div>
+                    {loadingToolHistory ? (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#5865f2]"></div>
                     ) : (
-                      <Info className="w-4 h-4 mr-2" />
+                      <History className="w-4 h-4" />
                     )}
-                    Müşteri Bilgileri
                   </Button>
-                )}
+                </div>
               </div>
             </div>
 
@@ -639,7 +647,21 @@ export default function ChatbotInterface() {
           <div className="bg-[#2b2d31] rounded-lg max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
             <div className="flex items-center justify-between p-6 border-b border-[#1e1f22] flex-shrink-0">
-              <h2 className="text-xl font-semibold text-white">Müşteri Bilgileri</h2>
+              <div className="flex items-center gap-4">
+                <h2 className="text-xl font-semibold text-white">Müşteri Bilgileri</h2>
+                <Button
+                  onClick={() => fetchSessionToolHistory(activeSessionId!)}
+                  className="bg-[#4f545c] text-white hover:bg-[#393c43] rounded-md"
+                  disabled={loadingToolHistory || !activeSessionId}
+                  size="sm"
+                >
+                  {loadingToolHistory ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#5865f2]"></div>
+                  ) : (
+                    <History className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
               <Button
                 onClick={() => setShowCustomerInfo(false)}
                 variant="ghost"

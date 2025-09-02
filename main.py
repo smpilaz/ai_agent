@@ -7,7 +7,7 @@ from flask_cors import CORS
 from google import genai
 
 from config import API_KEY, MODEL, HOST, PORT, DEBUG
-from tools import get_customer_data, TOOL_HISTORY, TOOL_HISTORY_LOCK
+from tools import get_customer_data, TOOL_HISTORY, TOOL_HISTORY_LOCK, get_tool_history_by_session
 from session import (
     create_session, 
     get_session, 
@@ -66,7 +66,6 @@ def handle_request():
     sess = get_session(client, MODEL, session_id)
     sid = sess["session_id"]
     
-    # Oturum başlığını güncelle ve ilk mesajı ekle
     update_session_title(sid, client, MODEL, question)
     add_message_to_history(sid, "user", question)
     
@@ -77,10 +76,8 @@ def handle_request():
     if not text:
         abort(400, description="Empty request")
 
-    # Ajanı çalıştır
     answer = run_agent(text, session_id=sid)
     
-    # Asistan yanıtını geçmişe ekle
     add_message_to_history(sid, "assistant", answer)
     current_title = sess.get("title") or "Yeni Sohbet"
 
@@ -98,13 +95,12 @@ def api_get_customer(cid):
     status = 200 if isinstance(data, dict) and "error" not in data else 502
     return jsonify({"customer": data}), status
 
-@app.get("/tool-history")
-def api_get_tool_history():
-    """Tool çağrılarının geçmişini döndürür"""
+@app.get("/session/<sid>/tool-history")
+def api_get_tool_history_by_session(sid):
     with TOOL_HISTORY_LOCK:
-        sorted_history = sorted(TOOL_HISTORY, key=lambda x: x["timestamp"], reverse=True)
+        history = get_tool_history_by_session(sid)
         formatted_history = []
-        for item in sorted_history:
+        for item in history:
             formatted_item = item.copy()
             formatted_item["time"] = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(item["timestamp"]))
             formatted_history.append(formatted_item)
