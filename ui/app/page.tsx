@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Plus, Send, MessageSquare, Trash2, Smile, User, Info, X, History, Clock, Settings } from "lucide-react"
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 const API_BASE = "http://localhost:9000" 
 
@@ -694,7 +696,30 @@ export default function ChatbotInterface() {
                           : "bg-[#2b2d31] text-[#dbdee1] rounded-bl-md"
                       }`}
                     >
-                      <p className="text-sm whitespace-pre-wrap leading-relaxed">{message.content}</p>
+                      {message.isUser ? (
+                        <p className="text-sm whitespace-pre-wrap leading-relaxed">{message.content}</p>
+                      ) : (
+                        <div className="text-sm leading-relaxed prose prose-invert prose-sm max-w-none">
+                          <ReactMarkdown
+                            remarkPlugins={[remarkGfm]}
+                            components={{
+                              p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                              ul: ({ children }) => <ul className="list-disc list-inside mb-2 space-y-1">{children}</ul>,
+                              ol: ({ children }) => <ol className="list-decimal list-inside mb-2 space-y-1">{children}</ol>,
+                              li: ({ children }) => <li className="ml-2">{children}</li>,
+                              strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                              em: ({ children }) => <em className="italic">{children}</em>,
+                              h1: ({ children }) => <h1 className="text-lg font-bold mb-2 text-white">{children}</h1>,
+                              h2: ({ children }) => <h2 className="text-base font-semibold mb-2 text-white">{children}</h2>,
+                              h3: ({ children }) => <h3 className="text-sm font-semibold mb-1 text-white">{children}</h3>,
+                              code: ({ children }) => <code className="bg-[#1e1f22] px-1 py-0.5 rounded text-xs">{children}</code>,
+                              blockquote: ({ children }) => <blockquote className="border-l-2 border-[#5865f2] pl-3 ml-2 italic">{children}</blockquote>,
+                            }}
+                          >
+                            {message.content}
+                          </ReactMarkdown>
+                        </div>
+                      )}
                       <p className={`text-xs mt-1 ${message.isUser ? "text-blue-100" : "text-[#949ba4]"}`}>
                         {message.timestamp.toLocaleTimeString("tr-TR", {
                           hour: "2-digit",
