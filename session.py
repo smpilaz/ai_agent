@@ -52,9 +52,21 @@ def update_session_title(sid: str, client, model: str, question: str):
             try:
                 g = client.models.generate_content(
                     model=meta["model"],
-                    contents=f"Şu müşteri şikayetini 2-4 kelimelik kısa, doğal bir başlığa özetle (noktalama kullanma): {question}"
+                    contents=f"""Aşağıdaki müşteri sorununu tek, kısa ve öz bir başlığa çevir:
+                    
+Soru: {question}
+- MAKSİMUM 3-4 kelime kullan
+- Tekrar etme, sadece bir başlık ver
+- Noktalama işareti kullanma
+- Örnek: "WiFi Yavaş", "İnternet Kesiliyor", "Modem Sorunu"
+- Ne sorulursa sorulsun sadece bir tane 3-4 kelimelik başlık önerisi ver başka hiçbir yorum yapma BİRDEN FAZLA ÖNERİ YAPMA
+
+Başlık:"""
                 )
-                meta["title"] = (g.text or "").strip() or "Yeni Sohbet"
+                title = (g.text or "").strip()
+                if len(title) > 30:
+                        title = title[:27] + "..."            
+                meta["title"] = title
             except Exception:
                 meta["title"] = "Yeni Sohbet"
 
