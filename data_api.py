@@ -103,12 +103,10 @@ def change_subscription(customer_id):
     if not new_package:
         return jsonify({"error": "INVALID_PACKAGE", "message": "Package name is required"}), 400
     
-    # Hizmet paketini güncelle
     hizmet = c.get("hizmet") or {}
     old_package = hizmet.get("paket", "")
     hizmet["paket"] = new_package
     
-    # Hız değerlerini güncelle (örnek hız değerleri)
     if "Fiber 50" in new_package:
         hizmet["down_mbps"] = 50
         hizmet["up_mbps"] = 5

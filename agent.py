@@ -2,7 +2,6 @@ from google import genai
 from google.genai import types
 from google.genai.errors import ClientError
 
-# Araçlar ve oturum modüllerini içe aktar
 from tools import (
     get_customer_data,
     wifi_reset,

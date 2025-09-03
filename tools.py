@@ -70,7 +70,6 @@ def wifi_set_band(id: str, band: str) -> dict:
     except requests.RequestException as e:
         out = {"ok": False, "action": "wifi_set_band", "customer_id": id, "band": band, "error": str(e)}
     
-    # Aktif session_id parametresini ekle
     from session import SESSIONS, SESSIONS_LOCK
     active_session_id = None
     with SESSIONS_LOCK:
@@ -90,7 +89,6 @@ def resume_service(id: str) -> dict:
     except requests.RequestException as e:
         out = {"ok": False, "action": "resume_service", "customer_id": id, "error": str(e)}
     
-    # Aktif session_id parametresini ekle
     from session import SESSIONS, SESSIONS_LOCK
     active_session_id = None
     with SESSIONS_LOCK:
@@ -110,7 +108,6 @@ def pay_invoice(id: str) -> dict:
     except requests.RequestException as e:
         out = {"ok": False, "action": "pay_invoice", "customer_id": id, "error": str(e)}
     
-    # Aktif session_id parametresini ekle
     from session import SESSIONS, SESSIONS_LOCK
     active_session_id = None
     with SESSIONS_LOCK:
@@ -139,7 +136,6 @@ def change_subscription(id: str, package: str) -> dict:
     except requests.RequestException as e:
         out = {"ok": False, "action": "change_subscription", "customer_id": id, "package": package, "error": str(e)}
     
-    # Aktif session_id parametresini ekle
     from session import SESSIONS, SESSIONS_LOCK
     active_session_id = None
     with SESSIONS_LOCK:
