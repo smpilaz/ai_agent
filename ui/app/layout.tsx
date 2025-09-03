@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "Chatbot Interface",
-  description: "Customer Support Chatbot",
+  title: "CellDesk AI",
+  description: "Customer Support AI Assistant",
   generator: "v0.app",
 }
 
@@ -15,6 +15,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="icon" href="/logo.png" />
+      </head>
       <body className="font-sans antialiased">{children}</body>
     </html>
   )

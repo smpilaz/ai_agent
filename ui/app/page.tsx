@@ -427,8 +427,15 @@ export default function ChatbotInterface() {
     <div className="flex h-screen bg-[#1e1f22] overflow-hidden">
       {/* Sol Sidebar - Sessions */}
       <div className="w-80 bg-[#2b2d31] flex flex-col min-h-0">
-        {/* Header */}
-        <div className="p-4 flex space-x-2">
+        {/* Header with Logo */}
+        <div className="p-4 flex flex-col">
+          <div className="flex items-center justify-center mb-4">
+            <img
+              src="/marka.png" 
+              alt="CellDesk AI" 
+              style={{ width: '160px', height: 'auto' }}
+            />
+          </div>
           <Button onClick={createNewSession} className="flex-1 bg-[#5865f2] text-white hover:bg-[#4752c4] rounded-md">
             <Plus className="w-4 h-4 mr-2" />
             Yeni Sohbet
@@ -517,9 +524,15 @@ export default function ChatbotInterface() {
         {!activeSession ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
-              <MessageSquare className="w-16 h-16 mx-auto mb-4 text-[#5865f2]" />
-              <h2 className="text-xl font-semibold text-white mb-2">Hoş Geldiniz</h2>
-              <p className="text-[#87898c]">Sohbete başlamak için müşteri ID'si girin</p>
+              <div className="flex justify-center mb-6">
+                <img 
+                  src="/marka.png" 
+                  alt="CellDesk AI" 
+                  style={{ width: '280px', height: 'auto' }} 
+                />
+              </div>
+              <h2 className="text-2xl font-semibold text-white mb-3">CellDesk AI'ya Hoş Geldiniz</h2>
+              <p className="text-[#87898c]">Müşteri destek asistanınız. Sohbete başlamak için müşteri ID'si girin</p>
             </div>
           </div>
         ) : (
@@ -528,7 +541,12 @@ export default function ChatbotInterface() {
             <div className="px-6 py-3 border-b border-[#1e1f22] bg-[#313338] shrink-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
-                  <MessageSquare className="w-5 h-5 mr-3 text-[#b5bac1]" />
+                  <img
+                    src="/logo.png" 
+                    alt="CellDesk AI" 
+                    style={{ width: '32px', height: 'auto' }}
+                    className="mr-3"
+                  />
                   <div>
                     <h1 className="text-lg font-semibold text-white">{activeSession?.name || "Sohbet"}</h1>
                     {activeSession?.customerId && (
@@ -648,6 +666,12 @@ export default function ChatbotInterface() {
             {/* Modal Header */}
             <div className="flex items-center justify-between p-6 border-b border-[#1e1f22] flex-shrink-0">
               <div className="flex items-center gap-4">
+                <img 
+                  src="/logo.png" 
+                  alt="CellDesk AI" 
+                  style={{ width: '32px', height: 'auto' }}
+                  className="mr-2"
+                />
                 <h2 className="text-xl font-semibold text-white">Müşteri Bilgileri</h2>
                 <Button
                   onClick={() => fetchSessionToolHistory(activeSessionId!)}
@@ -867,7 +891,14 @@ export default function ChatbotInterface() {
           <div className="bg-[#2b2d31] rounded-lg max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
             <div className="flex items-center justify-between p-6 border-b border-[#1e1f22] flex-shrink-0">
-              <h2 className="text-xl font-semibold text-white">Tool Geçmişi</h2>
+              <div className="flex items-center gap-3">
+                <img 
+                  src="/logo.png" 
+                  alt="CellDesk AI" 
+                  style={{ width: '32px', height: 'auto' }}
+                />
+                <h2 className="text-xl font-semibold text-white">Tool Geçmişi</h2>
+              </div>
               <Button
                 onClick={() => setShowToolHistory(false)}
                 variant="ghost"
