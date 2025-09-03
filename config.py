@@ -1,3 +1,9 @@
+import os
+from dotenv import load_dotenv
+
+# .env dosyasını yükle
+load_dotenv()
+
 #C1001: Akşamları Wi-Fi yavaş
 #C1002: İnternet sık sık kopuyor
 #C1003: Fatura sonrası internet hiç yok
@@ -11,14 +17,18 @@
 #C1011: İnternet tamamen kesik
 #C1012: Modemde 5 GHz yok, hız 30'u geçmiyor
 
-API_KEY = "AIzaSyCG4GBSxajSyWSZfA_WgqZbya4FD5pgL8I"
-MODEL = "gemini-2.5-flash"
+# Environment variables'dan API key'i oku
+API_KEY = os.getenv("GEMINI_API_KEY")
+if not API_KEY:
+    raise ValueError("GEMINI_API_KEY environment variable is required. Please set it in .env file.")
 
-BASE_URL = "http://127.0.0.1:8000"
-TIMEOUT = 8.0
+MODEL = os.getenv("MODEL", "gemini-2.5-flash")
 
-HOST = "0.0.0.0"
-PORT = 9000
-DEBUG = False
+BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:8000")
+TIMEOUT = float(os.getenv("TIMEOUT", "8.0"))
+
+HOST = os.getenv("HOST", "0.0.0.0")
+PORT = int(os.getenv("PORT", "9000"))
+DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 
 PACKAGES = ['Fiber 50', 'Fiber 100', 'Fiber 200', 'VDSL 24', 'VDSL 50']
