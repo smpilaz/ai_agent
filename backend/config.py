@@ -1,8 +1,10 @@
 import os
 from dotenv import load_dotenv
+from pathlib import Path
 
-# .env dosyasını yükle
-load_dotenv()
+
+env_path = Path(__file__).parent.parent / '.env'
+load_dotenv(env_path)
 
 #C1001: Akşamları Wi-Fi yavaş
 #C1002: İnternet sık sık kopuyor
