@@ -313,62 +313,158 @@ export default function ChatbotInterface() {
       ),
     )
 
+    const currentQuestion = inputValue
     setInputValue("")
     setIsLoading(true)
 
+    const botMessageId = uuid()
+
     try {
-      console.log("[v0] Sending request to backend:", {
-        question: inputValue,
+      console.log("[v0] Sending stream request to backend:", {
+        question: currentQuestion,
         session_id: activeSessionId,
         customer_id: activeSession.customerId,
       })
 
-      const response = await fetch(`${API_BASE}/request`, {
+      const response = await fetch(`${API_BASE}/request/stream`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Accept": "text/event-stream",
+        },
         body: JSON.stringify({
           id: activeSession.customerId,
-          question: inputValue,
+          question: currentQuestion,
           session_id: activeSession.id,
         }),
       });
-
-      console.log("[v0] Response status:", response.status)
-      console.log("[v0] Response headers:", response.headers)
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`)
       }
 
-      const contentType = response.headers.get("content-type")
-      if (!contentType || !contentType.includes("application/json")) {
-        const textResponse = await response.text()
-        console.log("[v0] Non-JSON response received:", textResponse)
-        throw new Error("Backend returned non-JSON response. Check if Flask server is running on port 5000.")
+      const reader = response.body?.getReader()
+      if (!reader) {
+        throw new Error('Stream reader not available')
       }
 
-      const data = await response.json()
-      console.log("[v0] Backend response:", data)
+      let accumulator = ""
+      let botMessageAdded = false
+      
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
 
-      const botMessage: Message = {
-        id: uuid(), // Use the existing uuid helper function
-        content: data.answer || "Üzgünüm, bir hata oluştu.",
-        isUser: false,
-        timestamp: new Date(),
-      }
+        const chunk = new TextDecoder().decode(value)
+        const lines = chunk.split('\n')
 
-      setSessions((prev) =>
-        prev.map((session) =>
-          session.id === activeSessionId
-            ? {
-                ...session,
-                name: data.title,
-                messages: [...session.messages, botMessage],
-                lastActivity: new Date(),
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(line.slice(6))
+              
+              if (data.type === 'chunk') {
+                accumulator += data.content
+                
+                // İlk chunk geldiğinde bot mesajını ekle
+                if (!botMessageAdded) {
+                  const botMessage: Message = {
+                    id: botMessageId,
+                    content: accumulator,
+                    isUser: false,
+                    timestamp: new Date(),
+                  }
+
+                  setSessions((prev) =>
+                    prev.map((session) =>
+                      session.id === activeSessionId
+                        ? {
+                            ...session,
+                            messages: [...session.messages, botMessage],
+                            lastActivity: new Date(),
+                          }
+                        : session,
+                    ),
+                  )
+                  botMessageAdded = true
+                } else {
+                  // Sonraki chunk'lar için bot mesajını güncelle
+                  setSessions((prev) =>
+                    prev.map((session) =>
+                      session.id === activeSessionId
+                        ? {
+                            ...session,
+                            messages: session.messages.map((msg) =>
+                              msg.id === botMessageId
+                                ? { ...msg, content: accumulator }
+                                : msg
+                            ),
+                            lastActivity: new Date(),
+                          }
+                        : session,
+                    ),
+                  )
+                }
+              } else if (data.type === 'complete') {
+                // Title güncelleme
+                if (data.title) {
+                  setSessions((prev) =>
+                    prev.map((session) =>
+                      session.id === activeSessionId
+                        ? {
+                            ...session,
+                            name: data.title,
+                          }
+                        : session,
+                    ),
+                  )
+                }
+              } else if (data.type === 'error') {
+                accumulator = data.content
+                
+                if (!botMessageAdded) {
+                  const botMessage: Message = {
+                    id: botMessageId,
+                    content: accumulator,
+                    isUser: false,
+                    timestamp: new Date(),
+                  }
+
+                  setSessions((prev) =>
+                    prev.map((session) =>
+                      session.id === activeSessionId
+                        ? {
+                            ...session,
+                            messages: [...session.messages, botMessage],
+                            lastActivity: new Date(),
+                          }
+                        : session,
+                    ),
+                  )
+                } else {
+                  setSessions((prev) =>
+                    prev.map((session) =>
+                      session.id === activeSessionId
+                        ? {
+                            ...session,
+                            messages: session.messages.map((msg) =>
+                              msg.id === botMessageId
+                                ? { ...msg, content: accumulator }
+                                : msg
+                            ),
+                          }
+                        : session,
+                    ),
+                  )
+                }
               }
-            : session,
-        ),
-      )
+            } catch (e) {
+              console.error('Error parsing SSE data:', e)
+            }
+          }
+        }
+      }
+
     } catch (error) {
       console.error("[v0] API Error:", error)
 
@@ -376,16 +472,15 @@ export default function ChatbotInterface() {
 
       if (error instanceof Error) {
         if (error.message.includes("fetch")) {
-          errorMessage = "Backend sunucusuna bağlanılamıyor. Flask sunucusunun port 5000'de çalıştığından emin olun."
-        } else if (error.message.includes("non-JSON")) {
-          errorMessage = "Backend sunucusu yanlış yanıt döndürüyor. Flask sunucusunu kontrol edin."
+          errorMessage = "Backend sunucusuna bağlanılamıyor. Flask sunucusunun port 9000'de çalıştığından emin olun."
         } else if (error.message.includes("HTTP error")) {
           errorMessage = `Sunucu hatası: ${error.message}`
         }
       }
 
+      // Hata mesajını bot mesajı olarak ekle
       const errorMsg: Message = {
-        id: uuid(), // Use the existing uuid helper function instead of Date.now()
+        id: botMessageId,
         content: errorMessage,
         isUser: false,
         timestamp: new Date(),
